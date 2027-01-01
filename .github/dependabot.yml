@@ -7,6 +7,10 @@ updates:
     # Gives the community time to notice a bad release. Security updates do not wait.
     cooldown:
       default-days: 7
+    # Follows the Node.js version in .nvmrc.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       npm:
         update-types: [minor, patch]
