@@ -1,0 +1,12 @@
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would this make possible?
+      description: Describe the problem and who runs into it.
+    validations:
+      required: true
+  - type: textarea
+    id: approach
+    attributes:
+      label: How could it work?

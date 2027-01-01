@@ -1,0 +1,33 @@
+{
+  "name": "my-project",
+  "version": "0.0.0",
+  "description": "Describe your library in one sentence.",
+  "license": "MIT",
+  "repository": "github:whoisclebs/typescript-library-template",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "format": "biome check --write .",
+    "lint": "biome ci .",
+    "prepack": "npm run build",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^24.0.0",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,73 @@
+name: Community
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  schedule:
+    - cron: '14 7 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+# These jobs read metadata only. Never check out or run code from a pull request here:
+# `pull_request_target` has a token that can write.
+jobs:
+  labels:
+    name: Label by changed files
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.number }}
+        run: |
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          labels=()
+          if grep -Eq '(^docs/|\.md$)' <<< "$files"; then labels+=(-f 'labels[]=documentation'); fi
+          if grep -Eq '^\.github/workflows/' <<< "$files"; then labels+=(-f 'labels[]=github_actions'); fi
+          if (( ${#labels[@]} )); then
+            gh api --method POST "repos/$REPO/issues/$PR/labels" "${labels[@]}" --silent
+          fi
+
+  welcome:
+    name: Welcome a first contribution
+    if: >-
+      github.event_name == 'pull_request_target' && github.event.action == 'opened' &&
+      github.event.pull_request.user.type == 'User' &&
+      contains(fromJSON('["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.number }}
+        run: |
+          gh pr comment "$PR" --body "Thanks for your first pull request here! Say how you checked the change and link the issue, if there is one. The [contribution guide](https://github.com/$GH_REPO/blob/main/CONTRIBUTING.md) explains the title format and the checks. If something in it got in your way, tell us: that is useful too."
+
+  inactive:
+    name: List inactive work
+    if: github.event_name != 'pull_request_target' && !github.event.repository.is_template
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: read
+      pull-requests: read
+    steps:
+      # Writes a report for the maintainers. Nobody's issue is closed by a robot.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cutoff=$(date -u -d '60 days ago' +%FT%TZ)
+          echo "## Open issues and pull requests without activity since ${cutoff%T*}" >> "$GITHUB_STEP_SUMMARY"
+          gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" |
+            jq -r --arg date "$cutoff" '.[] | select(.updated_at < $date) |
+              "- [\(if .pull_request then "PR" else "Issue" end) #\(.number)](\(.html_url)) \(.title)"' >> "$GITHUB_STEP_SUMMARY"

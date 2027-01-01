@@ -1,0 +1,32 @@
+name: Feature request
+description: Propose a new behavior
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Remove secrets and personal data. Report vulnerabilities in private, through the [security policy](https://github.com/whoisclebs/typescript-library-template/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Smallest useful change
+      description: Show how you would use it, with an example.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds you tried, and who would be affected by the change.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this.

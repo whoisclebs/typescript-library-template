@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/whoisclebs/typescript-library-template/discussions/categories/q-a
+    about: Get help with using the project.
+  - name: Report a vulnerability
+    url: https://github.com/whoisclebs/typescript-library-template/security/advisories/new
+    about: Send a private report. Do not open a public issue.

@@ -1,0 +1,17 @@
+body:
+  - type: markdown
+    attributes:
+      value: Remove secrets and personal data. Report vulnerabilities in private, through the [security policy](https://github.com/whoisclebs/typescript-library-template/security/policy).
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: Share a short snippet, the version you use and the result.
+    validations:
+      required: true

@@ -1,0 +1,13 @@
+body:
+  - type: textarea
+    id: project
+    attributes:
+      label: What did you build?
+      description: Tell us who it is for and share a link if it is public.
+    validations:
+      required: true
+  - type: textarea
+    id: learned
+    attributes:
+      label: What did you learn?
+      description: What helped, and what got in the way?
