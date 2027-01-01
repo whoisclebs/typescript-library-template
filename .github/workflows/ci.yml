@@ -20,8 +20,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-24.04]
         node: [24, 26]
+        include:
+          - { os: macos-latest, node: 24 }
+          - { os: windows-latest, node: 24 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,5 +44,14 @@ jobs:
     needs: [test]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
+    permissions:
+      actions: read
     steps:
-      - run: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+      # `needs` can say success for a job that never got a machine, so this asks for the jobs themselves.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.status == "completed" and .conclusion != "success") | .name')
+          echo "${failed:-Every job passed}"
+          [ -z "$failed" ]
