@@ -1,8 +1,9 @@
 name: Community
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [Pull request]
+    types: [completed]
   schedule:
     - cron: '14 7 * * 1'
   workflow_dispatch:
@@ -10,11 +11,11 @@ on:
 permissions: {}
 
 # These jobs read metadata only. Never check out or run code from a pull request here:
-# `pull_request_target` has a token that can write.
+# `workflow_run` has a token that can write, also for pull requests from forks.
 jobs:
-  labels:
-    name: Label by changed files
-    if: github.event_name == 'pull_request_target'
+  greet:
+    name: Label and welcome
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.actor.type == 'User'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -23,38 +24,30 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.number }}
+          GH_REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
         run: |
-          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          read -r pr association <<< "$(gh api --method GET "repos/$GH_REPO/pulls" -f state=open -f head="$HEAD" \
+            --jq '.[0] // empty | "\(.number) \(.author_association)"')"
+          if [ -z "$pr" ]; then exit 0; fi
+
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$pr/files?per_page=100" --jq '.[].filename')
           labels=()
           if grep -Eq '(^docs/|\.md$)' <<< "$files"; then labels+=(-f 'labels[]=documentation'); fi
           if grep -Eq '^\.github/workflows/' <<< "$files"; then labels+=(-f 'labels[]=github_actions'); fi
           if (( ${#labels[@]} )); then
-            gh api --method POST "repos/$REPO/issues/$PR/labels" "${labels[@]}" --silent
+            gh api --method POST "repos/$GH_REPO/issues/$pr/labels" "${labels[@]}" --silent
           fi
 
-  welcome:
-    name: Welcome a first contribution
-    if: >-
-      github.event_name == 'pull_request_target' && github.event.action == 'opened' &&
-      github.event.pull_request.user.type == 'User' &&
-      contains(fromJSON('["FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER"]'), github.event.pull_request.author_association)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    permissions:
-      pull-requests: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.number }}
-        run: |
-          gh pr comment "$PR" --body "Thanks for your first pull request here! Say how you checked the change and link the issue, if there is one. The [contribution guide](https://github.com/$GH_REPO/blob/main/CONTRIBUTING.md) explains the title format and the checks. If something in it got in your way, tell us: that is useful too."
+          case $association in FIRST_TIME_CONTRIBUTOR | FIRST_TIMER) ;; *) exit 0 ;; esac
+          thanks='Thanks for your first pull request here!'
+          comments=$(gh api --paginate "repos/$GH_REPO/issues/$pr/comments" --jq '.[].body')
+          if grep -qF "$thanks" <<< "$comments"; then exit 0; fi
+          gh pr comment "$pr" --body "$thanks Say how you checked the change and link the issue, if there is one. The [contribution guide](https://github.com/$GH_REPO/blob/main/CONTRIBUTING.md) explains the title format and the checks. If something in it got in your way, tell us: that is useful too."
 
   inactive:
     name: List inactive work
-    if: github.event_name != 'pull_request_target' && !github.event.repository.is_template
+    if: github.event_name != 'workflow_run' && !github.event.repository.is_template
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
